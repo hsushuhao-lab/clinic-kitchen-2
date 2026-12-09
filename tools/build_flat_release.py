@@ -38,6 +38,9 @@ def main():
     ],cwd=ROOT,check=True)
 
     files=list(CORE)
+    files.extend('assets/workspace/'+name+'.webp' for name in (
+        'tofu-cube','pork-cut','douban-paste','garlic-cut','scallion-cut','chili-cut','pepper','wok-clean','stove'))
+    files.extend(('assets/candidates/environments/clinic_scene.webp','assets/candidates/environments/cooking_scene.webp'))
     for directory in ('assets/cooking','assets/ingredients/mapo_tofu','assets/ui','assets/r11/doctors','assets/r11/events','assets/r11/intro'):
         files.extend(p.relative_to(ROOT).as_posix() for p in (ROOT/directory).iterdir() if p.is_file() and p.suffix in ('.png','.webp','.b64'))
     for directory in ('chibi','clinic','service'):

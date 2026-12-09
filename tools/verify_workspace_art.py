@@ -5,7 +5,7 @@ import hashlib,json
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  m=json.loads((ROOT/'assets/workspace/manifest.json').read_text())
- assert len(m['assets'])==21
+ assert len(m['assets'])==23
  for e in m['assets']:
   raw=(ROOT/e['path']).read_bytes();assert hashlib.sha256(raw).hexdigest()==e['sha256']
   assert len(raw)==e['bytes'] and hashlib.sha256((ROOT/e['source']).read_bytes()).hexdigest()==e['source_sha256']
@@ -17,5 +17,5 @@ def main():
  for name in ['tofu-whole','tofu-halves','tofu-strips','tofu-diced','scallion-cut','garlic-cut','pork-cut','douban-paste']:
   assert name in js
  assert 'portrait(state.doctorId' not in (ROOT/'src/scene2d.js').read_text()
- print('Workspace source/decode/alpha: 21/21 PASS; no cropped-torso locomotion')
+ print('Workspace source/decode/alpha:',len(m['assets']),'assets verified')
 if __name__=='__main__':main()

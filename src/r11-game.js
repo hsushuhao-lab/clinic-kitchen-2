@@ -33,13 +33,13 @@
   const patientInterference=$('patientInterference');
   const foodOrder=['tofu','pork','douban','garlic','scallion','chili','pepper'];
   const food={
-    tofu:{name:'豆腐',target:'Sleep',symptom:'sleep',img:'assets/ingredients/mapo_tofu/tofu.png',wok:'assets/cooking/tofu_cubes.png'},
-    pork:{name:'絞肉',target:'Appetite',symptom:'appetite',img:'assets/ingredients/mapo_tofu/pork.png',wok:'assets/cooking/pork_raw_mound.png'},
-    douban:{name:'豆瓣醬',target:'Craving',symptom:'craving',img:'assets/ingredients/mapo_tofu/douban.png',wok:'assets/ingredients/mapo_tofu/douban.png'},
-    garlic:{name:'蒜末',target:'Irritability',symptom:'irritability',img:'assets/ingredients/mapo_tofu/garlic.png',wok:'assets/cooking/garlic_mince.png'},
-    scallion:{name:'青蔥',target:'Concentration',symptom:'concentration',img:'assets/ingredients/mapo_tofu/scallion.png',wok:'assets/cooking/scallion_rings.png'},
-    chili:{name:'辣椒',target:'Restlessness',symptom:'restlessness',img:'assets/ingredients/mapo_tofu/chili.png',wok:'assets/ingredients/mapo_tofu/chili.png'},
-    pepper:{name:'花椒',target:'Anxiety',symptom:'anxiety',img:'assets/ingredients/mapo_tofu/pepper.png',wok:'assets/ingredients/mapo_tofu/pepper.png'}
+    tofu:{name:'豆腐',target:'Sleep',symptom:'sleep',img:'assets/ingredients/mapo_tofu/tofu.png',wok:'assets/workspace/tofu-cube.webp'},
+    pork:{name:'絞肉',target:'Appetite',symptom:'appetite',img:'assets/ingredients/mapo_tofu/pork.png',wok:'assets/workspace/pork-cut.webp'},
+    douban:{name:'豆瓣醬',target:'Craving',symptom:'craving',img:'assets/ingredients/mapo_tofu/douban.png',wok:'assets/workspace/douban-paste.webp'},
+    garlic:{name:'蒜末',target:'Irritability',symptom:'irritability',img:'assets/ingredients/mapo_tofu/garlic.png',wok:'assets/workspace/garlic-cut.webp'},
+    scallion:{name:'青蔥',target:'Concentration',symptom:'concentration',img:'assets/ingredients/mapo_tofu/scallion.png',wok:'assets/workspace/scallion-cut.webp'},
+    chili:{name:'辣椒',target:'Restlessness',symptom:'restlessness',img:'assets/ingredients/mapo_tofu/chili.png',wok:'assets/workspace/chili-cut.webp'},
+    pepper:{name:'花椒',target:'Anxiety',symptom:'anxiety',img:'assets/ingredients/mapo_tofu/pepper.png',wok:'assets/workspace/pepper.webp'}
   };
   const doctors={
     speed:{id:'speed',name:'DR. SPEED',tag:'快速料理',ability:'病人煩躁累積速度 −15%',detail:'適合把整段流程壓快。',sprite:'assets/chibi/speed.webp',art:'assets/r11/doctors/doctor_speed.webp',bump:'assets/r11/doctors/doctor_speed_bump.webp'},
@@ -50,7 +50,7 @@
     ['craving','Craving','菸癮'],['irritability','Irritability','煩躁'],['anxiety','Anxiety','焦慮'],['concentration','Concentration','注意力'],['restlessness','Restlessness','坐立難安'],['appetite','Appetite','食慾'],['sleep','Sleep','睡眠']
   ];
   const difficulties={
-    easy:{id:'easy',name:'實習醫 · EASY',tag:'穩定值班',detail:'症狀分數完整顯示。'},
+    easy:{id:'easy',name:'實習醫 · EASY',tag:'穩定值班',detail:'餐單會列出每種食材的份量。'},
     normal:{id:'normal',name:'主治醫 · NORMAL',tag:'正常夜班',detail:'症狀資訊完整，病人等待照常累積。'},
     hard:{id:'hard',name:'夜班急診 · HARD',tag:'高壓值班',detail:'病人更沒耐心，煩躁速度 +20%。'}
   };
@@ -58,19 +58,19 @@
     rapid:{id:'rapid',name:'RAPID ORDER ARCADE',tag:'NEW · 推薦',detail:'同一畫面快速選料、翻炒、出餐，連續接下一位病人。'},
     classic:{id:'classic',name:'CLASSIC SHIFT',tag:'完整流程',detail:'保留 CONSULT → PREP → WOK → SERVE 的原本玩法。'}
   };
-  const INTRO_KEY='clinic_kitchen_intro_seen_v13_cg3';
+  const INTRO_KEY='clinic_kitchen_intro_seen_visit_story';
   const introSeenAtLoad=(()=>{try{return localStorage.getItem(INTRO_KEY)==='true';}catch(_){return false;}})();
   const blankPortions=()=>Object.fromEntries(foodOrder.map(id=>[id,0]));
   const blankTouched=()=>Object.fromEntries(foodOrder.map(id=>[id,false]));
   const state={
     version:'R11_INTERACTIVE_KITCHEN_M7',ticket:1,patientIndex:0,doctor:null,difficulty:'easy',mode:'rapid',stage:'doctor-select',traveling:false,
-    portions:blankPortions(),touched:blankTouched(),activeFood:'tofu',prepResult:null,
+    orderSent:false,portions:blankPortions(),touched:blankTouched(),activeFood:'tofu',prepResult:null,
     irritation:0,paused:document.hidden,lastTick:performance.now(),gameOver:false,
     heatLevel:'off',wokPhase:'heat',stirCount:0,stirPulse:false,dropPulse:false,lastStirAt:0,lastDropAt:0,heatSamples:[],dropIndex:0,dropScores:[],combo:0,maxCombo:0,lastStirTiming:'',microEvent:null,eventSchedule:[],rescuedEvents:0,eventMisses:0,actionFeedback:'',simmerSeconds:0,simmerQuality:null,cookingResult:null,
     rice:null,miso:null,serviceResult:null,finalResult:null,won:null,ordersCompleted:0,streak:0,
     musicEnabled:true,cutInActive:false,complaintShown:{55:false,75:false,90:false},
     nextInterferenceAt:0,interferenceText:'',
-    rapidGoal:10,rapidStirs:0,rapidScore:0,rapidFeedback:'',
+    rapidGoal:10,rapidStirs:0,rapidCooking:false,rapidScore:0,
     introStep:0,introFinished:false,introSeen:introSeenAtLoad,introReplay:false
   };
 
@@ -90,17 +90,28 @@
     }catch(err){console.warn('Clinic Kitchen CG preload failed',err);}
   }
 
+  const clinicScene='assets/candidates/environments/clinic_scene.webp';
+  const cookingScene='assets/candidates/environments/cooking_scene.webp';
   const introSlides=[
-    {art:'@opening',alt:'Clinic Kitchen 麻婆豆腐救援班主視覺',kicker:'CLINIC KITCHEN',title:'MAPO RESCUE SHIFT',body:'醫師、病人、快炒與夜班壓力全部集合。今晚開始救餐。',button:'PRESS START ▶'},
-    {art:'assets/r11/intro/intro01.webp',alt:'夜班開始的診所等待區',kicker:'INTRO 01 · NIGHT SHIFT',title:'病人開始不耐煩',body:'門診還沒結束，飢餓和戒菸不適一起累積。先看懂病人，再決定怎麼下料。',button:'點擊繼續 →'},
-    {art:'assets/r11/events/complaint_55.webp',alt:'病人催單與抱怨',kicker:'INTRO 02 · PRESSURE',title:'他們會一直催你',body:'備料、炒鍋、配餐途中，病人的抱怨會不斷插進來。別讓節奏被打亂。',button:'我知道了 →'},
-    {art:'assets/r11/intro/intro02.webp',alt:'醫師進入廚房準備麻婆豆腐',kicker:'INTRO 03 · YOUR MISSION',title:'在煩躁度爆表前完成出餐',body:'看症狀分數、選份量、穩住炒鍋，最後把餐點送到病人面前。',button:'開始值班 ▶'}
+    {art:'@opening',alt:'Clinic Kitchen 麻婆豆腐救援班主視覺',kicker:'CLINIC KITCHEN',title:'夜班診間食堂',body:'聽懂一個人的故事，為他做一份剛好的麻婆豆腐。',button:'夜班開幕 ▶'},
+    {scene:'doors',art:clinicScene,alt:'診間的門打開',kicker:'夜間門診',title:'下班後，診間還亮著燈',body:'隔壁廚房剛熱好鍋，候診椅上還有一個人。',button:'下一幕 →'},
+    {scene:'queue',art:clinicScene,alt:'候診室的叫號燈亮起',kicker:'候診室',title:'第一號，請進',body:'上班族收起手機，捏著號碼單站起來。',button:'下一幕 →'},
+    {scene:'patient',art:clinicScene,alt:'上班族進來坐下',kicker:'看診桌前',title:'「醫師，我吃不太下。」',body:'他看看手上的號碼單。「戒菸第三天了，一到下午就特別難熬。」',button:'下一幕 →'},
+    {scene:'doctor',art:'assets/chibi/room-back.webp',alt:'值班醫師穿過走廊走進診間',kicker:'診間門口',title:'換你接診',body:'「先坐一下。今天有什麼讓你特別不好受？」',button:'推開廚房的門 →'},
+    {art:cookingScene,alt:'值班團隊在廚房準備麻婆豆腐',kicker:'診間隔壁',title:'把剛才聽到的，做成一餐',body:'廚房留了一口鍋，就等你的第一張餐單。',button:'選擇值班醫師 →'}
   ];
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let introTimer;
+  introProgress.replaceChildren(...introSlides.map(()=>document.createElement('i')));
   function renderIntro(){
     const s=introSlides[state.introStep]||introSlides[0];
+    introOverlay.dataset.scene=s.scene||'';
+    const props={queue:'<span class="queue-light">叫號中</span><strong>001</strong>',doctor:'<i class="walking-doctor"></i>',patient:'<img src="assets/service/office.webp" alt="">'};
+    $('introSceneProp').innerHTML=props[s.scene]||'';
     introOverlay.classList.toggle('has-cg-opening',state.introStep===0);
-    introArt.src=s.art==='@opening'?(cgAssets.opening||'assets/r11/intro/title.webp'):s.art;
+    introArt.src=s.art==='@opening'?(cgAssets.opening||cookingScene):s.art;
     introArt.alt=s.alt;introKicker.textContent=s.kicker;introTitle.textContent=s.title;introBody.textContent=s.body;introNextBtn.textContent=s.button;
+    if(state.introStep===0&&state.introSeen&&!state.introReplay)introNextBtn.textContent='開始值班 →';
     Array.from(introProgress.children).forEach((dot,i)=>dot.classList.toggle('is-active',i===state.introStep));
   }
   function markIntroSeen(){
@@ -108,24 +119,46 @@
     try{localStorage.setItem(INTRO_KEY,'true');}catch(_){}
   }
   function finishIntro(){
+    clearTimeout(introTimer);
     markIntroSeen();state.introReplay=false;state.introFinished=true;introOverlay.hidden=true;statusBar.textContent='SHIFT START · 選擇值班醫師';stagePanel.querySelector('.doctor-card')?.focus();
   }
   function advanceIntro(){
+    clearTimeout(introTimer);
     if(state.introSeen&&!state.introReplay&&state.introStep===0){finishIntro();return;}
-    if(state.introStep<introSlides.length-1){state.introStep+=1;renderIntro();return;}
+    if(state.introStep<introSlides.length-1){
+      state.introStep+=1;renderIntro();
+      if(!reducedMotion.matches)introTimer=setTimeout(advanceIntro,5200);
+      return;
+    }
     finishIntro();
   }
   function replayIntro(){
+    clearTimeout(introTimer);
     state.introReplay=true;state.introFinished=false;state.introStep=0;introOverlay.hidden=false;renderIntro();
   }
   introNextBtn?.addEventListener('click',advanceIntro);
   introSkipBtn?.addEventListener('click',finishIntro);
   introReplayBtn?.addEventListener('click',replayIntro);
 
+  function playVisitCut(kind){
+    if(reducedMotion.matches)return Promise.resolve();
+    const cut=$('visitCut'),p=patient(),arrival=kind==='arrival';
+    cut.dataset.kind=kind;
+    $('cutActor').src=arrival?`assets/service/${p.id}.webp`:'assets/cooking/wok_simmering.png';
+    $('cutNumber').textContent=(arrival?'門診叫號':'廚房收單')+' · '+String(state.ticket).padStart(3,'0');
+    $('cutTitle').textContent=arrival?p.name+'，請進':'餐單送達';
+    $('cutLine').textContent=arrival?'醫師在診間等你。':p.name+'的麻婆豆腐';
+    return new Promise(resolve=>{
+      cut.showModal();
+      const timer=setTimeout(()=>cut.close(),1600);
+      cut.addEventListener('close',()=>{clearTimeout(timer);resolve();},{once:true});
+    });
+  }
+
   const complaintEvents={
-    55:{art:'assets/r11/events/complaint_55.webp',kicker:'PATIENT ALERT · 55%',title:'病人在催單！',body:'動作快一點，煩躁度正在上升。'},
-    75:{art:'assets/r11/events/complaint_75.webp',kicker:'COMPLAINT EVENT · 75%',title:'抱怨升級！',body:'火候與節奏別亂，病人已經很不耐煩。'},
-    90:{art:'assets/r11/events/complaint_90.webp',kicker:'FINAL WARNING · 90%',title:'最後警告！',body:'病人快離開了，立刻完成訂單！'}
+    55:{kicker:'等候提醒 · 55%',title:'病人在催單！',body:'「醫師，我那份開始做了嗎？」'},
+    75:{kicker:'等候提醒 · 75%',title:'等得有點久了',body:'「我還得趕路，能幫我看一下嗎？」'},
+    90:{kicker:'最後提醒 · 90%',title:'病人準備離開',body:'「我快來不及了，我的餐好了嗎？」'}
   };
   let audioCtx=null,musicTimer=null,musicStep=0;
 
@@ -184,7 +217,7 @@
     const meta=complaintEvents[level];
     if(!meta||state.complaintShown[level]||state.gameOver)return false;
     Object.keys(complaintEvents).forEach(k=>{if(Number(k)<=level)state.complaintShown[k]=true;});state.cutInActive=true;state.lastTick=performance.now();
-    eventArt.src=meta.art;eventArt.alt=meta.title;
+    eventArt.src=`assets/service/${patient().id}.webp`;eventArt.alt=patient().name;
     eventKicker.textContent=meta.kicker;eventTitle.textContent=meta.title;eventBody.textContent=meta.body;
     eventOverlay.hidden=false;
     statusBar.textContent='PATIENT COMPLAINT · '+level+'%';
@@ -206,6 +239,16 @@
   function patient(){return rules.patients[state.patientIndex%rules.patients.length];}
   function rx(){return rules.buildR11ClinicalPrescription(patient());}
   function portionLabel(v){return Number(v)===0?'0份':Number(v)===.5?'半份':'1份';}
+  function mealChoices(){
+    const p=patient(),pres=rx();
+    return [p.spicy==='正常'?'正常辣':p.spicy,p.scallion?'加蔥':'不加蔥',pres.rice,pres.miso?'附味噌湯':'不附湯'];
+  }
+  function mealSummary(){return mealChoices().join(' · ');}
+  function kitchenInstructions(){
+    if(state.difficulty!=='easy')return '豆腐與絞肉各 1 份，調味份量依症狀線索決定。';
+    const {portions}=rx();
+    return foodOrder.map(id=>food[id].name+' '+portionLabel(portions[id])).join('、');
+  }
   function mood(){const v=state.irritation;return v<30?['🙂','耐心等候']:v<60?['😐','開始等久了']:v<82?['😠','明顯煩躁']:['🤬','快要爆炸'];}
   function irritationRate(){
     const p=patient(),s=p.clinicalStatus||{},f=p.ftnd||{};
@@ -251,14 +294,14 @@
   }
   function renderPressure(){
     const value=Math.max(0,Math.min(100,state.irritation)),[emoji,label]=mood();
-    $('irritationText').textContent=state.doctor?`${Math.round(value)}% · ${label}`:'選醫師後開始計時';
+    $('irritationText').textContent=state.orderSent?`${Math.round(value)}% · ${label}`:'開單後開始計時';
     $('irritationFill').style.width=value+'%';
     $('pressureHud').dataset.level=value>=82?'danger':value>=60?'warn':'ok';
     $('patientMood').textContent=`${emoji} ${label}`;
   }
   function tick(now){
     const dt=Math.min(1,(now-state.lastTick)/1000);state.lastTick=now;
-    if(state.doctor&&!state.paused&&!state.gameOver&&!state.cutInActive){
+    if(state.orderSent&&state.introFinished&&!state.paused&&!state.gameOver&&!state.cutInActive){
       state.irritation=Math.min(100,state.irritation+irritationRate()*dt);
       if(state.wokPhase==='simmer'&&state.stage==='wok')state.simmerSeconds+=dt;
       renderPressure();
@@ -276,7 +319,8 @@
   function handleVisibility(hidden=document.hidden){
     state.paused=!!hidden;state.lastTick=performance.now();
     if(audioCtx){if(state.paused)audioCtx.suspend?.();else if(state.musicEnabled)audioCtx.resume?.();}
-    statusBar.textContent=state.paused?'遊戲暫停：切回頁面後繼續計時':'R11 M7 · 病人等候計時中';
+    if(state.stage==='consult'&&!state.orderSent)statusBar.textContent='門診問診中';
+    else statusBar.textContent=state.paused?'遊戲暫停：切回頁面後繼續計時':'R11 M7 · 病人等候計時中';
   }
   document.addEventListener('visibilitychange',()=>handleVisibility(document.hidden));
 
@@ -292,7 +336,9 @@
     rail.dataset.difficulty=state.difficulty;
     $('ticketNumber').textContent=String(state.ticket).padStart(3,'0');
     $('patientPortrait').src=`assets/service/${p.id}.webp`;$('patientPortrait').alt=p.name;
-    $('patientRole').textContent=`CURRENT PATIENT · ${difficulties[state.difficulty].name}`;$('patientName').textContent=p.name;$('patientComplaint').textContent=p.complaint;
+    $('patientRole').textContent=`CURRENT PATIENT · ${difficulties[state.difficulty].name}`;$('patientName').textContent=p.name;
+    $('patientNoteTitle').textContent=state.orderSent?'本號餐單 · 麻婆豆腐':'病歷摘要';
+    $('patientComplaint').textContent=state.orderSent?mealSummary()+'。'+kitchenInstructions():p.complaint;
     $('ftndScore').textContent=p.ftnd.total;$('ftndSeverity').textContent=p.ftnd.severity;
     if(mobilePatientPortrait){mobilePatientPortrait.src=`assets/service/${p.id}.webp`;mobilePatientPortrait.alt=p.name;}
     if(mobilePatientName)mobilePatientName.textContent=p.name;
@@ -324,114 +370,300 @@
   function chooseDoctor(id){
     if(!doctors[id])return;state.doctor=id;state.stage='consult';state.irritation=0;state.lastTick=performance.now();state.paused=document.hidden;state.gameOver=false;
     state.cutInActive=false;state.complaintShown={55:false,75:false,90:false};eventOverlay.hidden=true;
-    scheduleInterference();startMusic();world.setDoctor(id);world.reset();updateDoctorHud();renderPatient();renderStage();statusBar.textContent='R11 M7 · 病人等候計時中';
+    startMusic();world.setDoctor(id);world.reset();enterConsult();
+  }
+  function enterConsult(){
+    statusBar.textContent='門診問診中';renderStage();
+    playVisitCut('arrival').then(()=>stagePanel.querySelector('.visit-question')?.focus({preventScroll:true}));
   }
   function renderDoctorSelect(){
-    const n=shell('SHIFT START · CHOOSE YOUR DOCTOR','今天由誰值班？','先選玩法，再選今晚的值班強度與主角醫師。');
+    const n=shell('夜班交接','今天由誰值班？','選一位醫師，就能接第一號病人。');
+    const settings=document.createElement('details');settings.className='shift-settings';
+    settings.open=stagePanel.querySelector('.shift-settings')?.open||false;
+    const summary=document.createElement('summary');
+    summary.textContent=`玩法與難度 · ${state.mode==='rapid'?'快速點餐':'經典廚房'} · ${difficulties[state.difficulty].name}`;
+    settings.append(summary);n.append(settings);
     const mode=document.createElement('div');mode.className='mode-select';
     Object.values(gameModes).forEach(m=>{const b=button('',m.name,'mode-btn');b.dataset.mode=m.id;b.setAttribute('aria-pressed',String(state.mode===m.id));b.innerHTML=`<small>${m.tag}</small><strong>${m.name}</strong><span>${m.detail}</span>`;b.addEventListener('click',()=>setGameMode(m.id));mode.append(b);});
-    n.append(mode);
+    settings.append(mode);
     const difficulty=document.createElement('div');difficulty.className='difficulty-select';
     Object.values(difficulties).forEach(d=>{const b=button('',d.name,'difficulty-btn');b.dataset.difficulty=d.id;b.setAttribute('aria-pressed',String(state.difficulty===d.id));b.innerHTML=`<small>${d.tag}</small><strong>${d.name}</strong><span>${d.detail}</span>`;b.addEventListener('click',()=>setDifficulty(d.id));difficulty.append(b);});
-    n.append(difficulty);
+    settings.append(difficulty);
     const grid=document.createElement('div');grid.className='doctor-grid';Object.values(doctors).forEach(d=>grid.append(doctorCard(d)));n.append(grid);
-    const note=document.createElement('div');note.className='game-note';note.innerHTML=`<strong>${gameModes[state.mode].name} · ${difficulties[state.difficulty].name}</strong><span>${state.mode==='rapid'?'快速選料 → 翻炒3次 → 立即出餐 → 下一位病人':'看病人 → 選配料 → 炒鍋 → 配餐 → 送餐'}</span>`;n.append(note);return n;
+    return n;
   }
   function renderConsult(){
-    const p=patient(),pres=rx(),d=difficulties[state.difficulty];
-    const desc=state.difficulty==='hard'?'病人今晚特別沒耐心，先抓住最嚴重的症狀。':'先看主訴與症狀分數，再決定今晚的配料。';
-    const n=shell(`01 CONSULT · 問診 · ${d.name}`,'先讀病人，再決定配料',desc);
-    const layout=document.createElement('div');layout.className='consult-layout';
-    const quote=document.createElement('article');quote.className='consult-box quote-box';quote.innerHTML=`<small>PATIENT SAYS</small><blockquote>「${p.wish}」</blockquote><p>${p.complaint}</p>`;
-    const target=document.createElement('article');target.className='consult-box target-box';
-    target.innerHTML=`<small>CLINICAL CLUES</small><strong>每種食材各有一個症狀線索</strong><p>卡片只顯示目前症狀分數，份量由你自己判斷。</p><div class="doctor-ability-inline">${doctors[state.doctor].name}：${doctors[state.doctor].ability}</div>`;
-    layout.append(quote,target);n.append(layout);
-    const b=button('consultConfirmBtn',state.traveling?'準備中…':state.mode==='rapid'?'看懂需求 → 開始快炒':'看懂需求 → 前往備料檯','primary-action',state.traveling);
-    b.addEventListener('click',async()=>{
-      if(state.traveling)return;
-      if(state.mode==='rapid'){
-        state.stage='arcade';state.portions=blankPortions();state.touched=blankTouched();state.rapidStirs=0;state.rapidFeedback='';state.irritation=0;scheduleInterference();world.setMessage('RAPID ORDER：快速選料');renderStage();return;
+    const p=patient(),ticket=String(state.ticket).padStart(3,'0');
+    const [spice,scallion,rice,soup]=mealChoices();
+    const topics=[
+      {key:'flavor',label:'口味',question:'平常喜歡怎麼調味？',answer:p.flavorAnswer,
+        choices:[['正常辣','重辣'],['不加蔥','加蔥']],wanted:[spice,scallion]},
+      {key:'sides',label:'配餐',question:p.sideQuestion,answer:p.sideAnswer,
+        choices:[['半碗飯','正常飯'],['附味噌湯','不附湯']],wanted:[rice,soup]}
+    ];
+    const n=shell(`夜間門診　／　${ticket} 號`,p.name,'先選一句想問的話，再把聽到的偏好記到餐單上。');
+    n.classList.add('visit-shell');
+    const layout=document.createElement('div');layout.className='visit-layout';
+    layout.innerHTML=`<article class="visit-conversation">
+      <div class="visit-dialogue"><img src="assets/service/${p.id}.webp" alt=""><div>
+        <small class="visit-speaker">${p.name}說</small><blockquote>「${p.openingLine}」</blockquote></div></div>
+      <div class="visit-questions" role="group" aria-label="選擇追問"></div>
+      <div class="visit-notes"></div><p class="visit-feedback" role="status"></p></article>
+      <section class="consult-chart visit-ticket"><small>${ticket} 號餐單 · ${p.name}</small>
+        <h2>麻婆豆腐</h2><dl><dt>口味</dt><dd data-note="flavor">待記錄</dd>
+        <dt>配餐</dt><dd data-note="sides">待記錄</dd></dl></section>`;
+    n.append(layout);
+    const questions=layout.querySelector('.visit-questions'),notes=layout.querySelector('.visit-notes');
+    const feedback=layout.querySelector('.visit-feedback'),chart=layout.querySelector('.visit-ticket');
+    const recorded=new Set(),askButtons=new Map();
+    const confirm=button('consultConfirmBtn',state.mode==='rapid'?'送出餐單，開始快炒':'送出餐單，前往備料');
+
+    function ask(topic){
+      for(const [key,b] of askButtons)b.setAttribute('aria-pressed',String(key===topic.key));
+      layout.querySelector('blockquote').textContent='「'+topic.answer+'」';
+      feedback.textContent='';notes.replaceChildren();
+      if(recorded.has(topic.key))return;
+      const prompt=document.createElement('strong');prompt.textContent='這一欄要怎麼記？';
+      const choices=document.createElement('div');choices.className='visit-options';
+      notes.append(prompt,choices);
+      for(const first of topic.choices[0])for(const second of topic.choices[1]){
+        const label=first+' · '+second,b=button('',label,'note-option');
+        b.addEventListener('click',()=>{
+          if(first!==topic.wanted[0]||second!==topic.wanted[1]){
+            const correction=first!==topic.wanted[0]?topic.wanted[0]:topic.wanted[1];
+            feedback.textContent=p.name+'：「這裡幫我記『'+correction+'』，謝謝。」';
+            b.setAttribute('aria-invalid','true');
+            return;
+          }
+          recorded.add(topic.key);notes.replaceChildren();
+          const entry=chart.querySelector(`[data-note="${topic.key}"]`);
+          entry.textContent=label;entry.classList.add('is-recorded');
+          askButtons.get(topic.key).textContent='✓ '+topic.label+'已記錄';
+          if(recorded.size===topics.length){
+            chart.insertAdjacentHTML('beforeend',`<details class="visit-recipe"><summary>查看備料份量</summary><p>${kitchenInstructions()}</p></details>`);
+            chart.append(confirm);confirm.focus();
+            feedback.textContent=p.name+'：「對，就是這樣。麻煩你了！」';
+          }else{
+            const next=topics.find(t=>!recorded.has(t.key));
+            feedback.textContent='已記下'+topic.label+'，還可以問問'+next.label+'。';
+            askButtons.get(next.key).focus();
+          }
+        });
+        choices.append(b);
       }
-      state.traveling=true;renderStage();await world.goTo('prep',{messageText:'Q版醫師跑向備料檯'});state.traveling=false;state.stage='prep';renderStage();
-    });n.append(actionRow(b));return n;
+    }
+    for(const topic of topics){
+      const b=button('',topic.question,'visit-question');b.dataset.topic=topic.key;
+      b.setAttribute('aria-pressed','false');askButtons.set(topic.key,b);
+      b.addEventListener('click',()=>ask(topic));questions.append(b);
+    }
+    confirm.addEventListener('click',async()=>{
+      if(confirm.disabled)return;
+      confirm.disabled=true;
+      await playVisitCut('handoff');
+      state.orderSent=true;state.lastTick=performance.now();scheduleInterference();
+      statusBar.textContent=`${ticket} 號已開單 · 病人等候計時中`;
+      if(state.mode==='rapid'){
+        state.stage='arcade';world.setMessage('餐單已送達，開始選料');renderStage();return;
+      }
+      state.traveling=true;confirm.textContent='正在前往備料檯…';
+      await world.goTo('prep',{messageText:'帶餐單前往備料檯'});
+      state.traveling=false;state.stage='prep';renderStage();
+    });
+    return n;
   }
 
-  function cycleRapidPortion(id){
-    const values=[0,.5,1],cur=state.touched[id]?state.portions[id]:0;
-    const next=state.touched[id]?values[(values.indexOf(cur)+1)%values.length]:0;
-    state.portions[id]=next;state.touched[id]=true;state.rapidFeedback=`${food[id].name}：${portionLabel(next)}`;renderStage();
+  // Two equal heaps per half portion. The same pieces go from dish to pan.
+  function pieceCount(id){return Math.round(state.portions[id]*4);}
+  function foodPiece(id){
+    const img=document.createElement('img');
+    img.className='food-piece';img.src=food[id].wok;img.alt='';img.draggable=false;img.dataset.food=id;
+    return img;
   }
-  function rapidLane(id){
-    const m=food[id],score=symptomScore100(m.symptom),lane=document.createElement('button');lane.type='button';lane.className='rapid-lane'+(state.touched[id]?' is-touched':'');lane.dataset.food=id;
-    const selected=state.touched[id]?portionLabel(state.portions[id]):'未選';
-    lane.innerHTML=`<strong class="rapid-food-name">${m.name}</strong><small class="rapid-symptom-line">${m.target} · ${score}分</small><div class="rapid-stack">${Array.from({length:5},()=>`<img src="${m.img}" alt="${m.name}">`).join('')}</div><span>${selected}</span>`;
-    lane.addEventListener('click',()=>cycleRapidPortion(id));return lane;
+  function updatePile(pile,id){
+    const count=pieceCount(id);
+    while(pile.children.length>count)pile.lastElementChild.remove();
+    while(pile.children.length<count)pile.append(foodPiece(id));
   }
-  function rapidDecided(){return foodOrder.every(id=>state.touched[id]);}
-  function rapidStir(){
-    if(!rapidDecided()||state.rapidStirs>=3)return;
-    state.rapidStirs+=1;state.rapidFeedback=state.rapidStirs===3?'🔥 炒好了！現在出餐':'翻炒！ COMBO ×'+state.rapidStirs;renderStage();
+  function makePan(ids,onToss,addedFoods=[]){
+    const pan=document.createElement(onToss?'button':'div');pan.className='toss-surface';
+    pan.innerHTML='<span class="pan-rig"><img class="pan-sprite" src="assets/workspace/wok-clean.webp" alt=""><span class="pan-contents"></span></span>';
+    const contents=pan.querySelector('.pan-contents');
+    for(const id of ids){
+      for(let unit=0;unit<pieceCount(id);unit++){
+        const img=foodPiece(id),slot=foodOrder.indexOf(id)+unit*foodOrder.length;
+        const angle=slot*2.4,radius=Math.sqrt(((slot*11)%28+1)/28);
+        img.style.left=(50+42*radius*Math.cos(angle))+'%';
+        img.style.top=(50+39*radius*Math.sin(angle))+'%';
+        img.style.setProperty('--spin',(slot%2?1:-1)*(10+slot%18)+'deg');
+        img.style.setProperty('--drift',(slot%5-2)*5+'px');
+        if(addedFoods.includes(id))img.classList.add('dropping-piece');
+        contents.append(img);
+      }
+    }
+    if(!onToss)return pan;
+    pan.type='button';pan.setAttribute('aria-label','顛鍋：在鍋面往上滑，或按空白鍵');
+    const rig=pan.querySelector('.pan-rig');let drag=null;
+    function release(){
+      drag=null;rig.style.removeProperty('--pull');rig.style.removeProperty('--tilt');
+    }
+    pan.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||pan.disabled)return;
+      drag={x:e.clientX,y:e.clientY,id:e.pointerId};pan.setPointerCapture(e.pointerId);
+    });
+    pan.addEventListener('pointermove',e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const pull=Math.max(0,Math.min(100,drag.y-e.clientY));
+      rig.style.setProperty('--pull',(-pull*.16)+'px');
+      rig.style.setProperty('--tilt',(-pull*.10)+'deg');
+    });
+    pan.addEventListener('pointerup',e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const rise=drag.y-e.clientY,side=Math.abs(e.clientX-drag.x);
+      release();
+      if(rise>=24&&rise>side)onToss(Math.max(48,Math.min(108,rise*.8)));
+    });
+    pan.addEventListener('pointercancel',release);
+    pan.addEventListener('lostpointercapture',release);
+    // Native buttons also activate from Space, Enter and assistive input.
+    pan.addEventListener('click',e=>{if(e.detail===0)onToss(70);});
+    pan.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();});
+    return pan;
   }
-  function resetRapidRound(){
-    state.portions=blankPortions();state.touched=blankTouched();state.rapidStirs=0;state.rapidFeedback='';state.irritation=0;state.cutInActive=false;state.complaintShown={55:false,75:false,90:false};eventOverlay.hidden=true;scheduleInterference();
+  function animateToss(pan,height){
+    if(reducedMotion.matches)return;
+    pan.style.setProperty('--flight',(-height)+'px');
+    // Cancel only the current toss, so a second input can start a fresh arc.
+    pan.classList.remove('in-flight');void pan.offsetWidth;pan.classList.add('in-flight');
+    if(state.musicEnabled)scheduleTone(165,.09,.018,'triangle');
+  }
+  function trayReady(){return decidedCount()===foodOrder.length && foodOrder.some(id=>state.portions[id]>0);}
+  function rapidStir(height=70){
+    if(state.stage!=='arcade'||!state.rapidCooking||state.rapidStirs>=3||state.paused||state.cutInActive||state.gameOver||!state.introFinished)return;
+    const pan=stagePanel.querySelector('.toss-surface'),action=$('rapidStirBtn');
+    if(!pan||pan.disabled)return;
+    state.rapidStirs++;pan.disabled=true;action.disabled=true;
+    animateToss(pan,height);
+    const note=$('tossProgress');note.textContent='翻炒 '+state.rapidStirs+' / 3';
+    setTimeout(()=>{
+      if(!pan.isConnected)return;
+      if(state.rapidStirs===3){
+        const serve=button('rapidServeBtn','起鍋出餐','rapid-main-btn is-ready');
+        serve.addEventListener('click',finishRapidOrder);action.replaceWith(serve);serve.focus({preventScroll:true});
+        note.textContent='已落鍋，可以出餐';
+      }else{pan.disabled=false;action.disabled=false;pan.focus({preventScroll:true});}
+    },reducedMotion.matches?0:460);
   }
   function finishRapidOrder(){
-    if(!rapidDecided()||state.rapidStirs<3)return;
+    if(!trayReady()||state.rapidStirs<3)return;
     const prep=scorePrep();state.prepResult=prep;
     if(!prep.gateB_pass){
       state.streak=0;state.finalResult={total:prep.fidelity,won:false,valid:false,rawRank:'—',rank:'—',stars:0,problems:[prep.missingBase?'缺少豆腐或絞肉：本單直接 0 分':'配料處方未達 Gate B'],weakest:['Prescription',prep.fidelity],prescriptionFidelity:prep.fidelity,cookingQuality:100,serviceFidelity:100,speedScore:Math.max(0,Math.round(100-state.irritation)),patientMood:Math.max(0,Math.round(100-state.irritation)),basePresent:prep.basePresent,missingBase:prep.missingBase};
       state.gameOver=true;state.stage='rejected-cutin';playFailureSting();world.setMessage('ORDER REJECTED!');renderStage();return;
     }
     state.ordersCompleted+=1;state.streak+=1;state.rapidScore+=100+Math.max(0,state.streak-1)*10;
-    state.rapidFeedback=`PERFECT ORDER! +${100+Math.max(0,state.streak-1)*10}`;
     if(state.ordersCompleted>=state.rapidGoal){
       state.finalResult={total:Math.min(100,80+state.streak*2),rank:state.streak>=8?'S':'A'};state.won=true;state.gameOver=true;state.stage='victory';playVictoryJingle();renderStage();return;
     }
     state.gameOver=true;state.stage='rapid-reward';playVictoryJingle();renderStage();
   }
-  function continueRapidAfterReward(){
-    state.gameOver=false;state.ticket+=1;state.patientIndex=(state.patientIndex+1)%rules.patients.length;resetRapidRound();renderPatient();state.stage='arcade';startMusic();renderStage();
-  }
   function renderRapidReward(){
     const p=patient(),d=doctors[state.doctor],n=document.createElement('div');n.className='stage-shell rapid-reward-shell cg-victory-shell';
-    const src=cgAssets.clear||'assets/r11/events/victory.webp';
+    const src=cgAssets.clear||cookingScene;
     n.innerHTML=`<div class="rapid-reward-art-wrap character-clear"><img id="rapidRewardArt" class="rapid-reward-art" src="${src}" alt="${p.name} 過關獎勵 CG"><div class="reward-cast" aria-label="本單通關角色"><figure class="reward-cast-card is-doctor"><img id="rapidRewardDoctor" src="${d.art}" alt="${d.name}"><figcaption>${d.name}</figcaption></figure><figure class="reward-cast-card is-patient"><img id="rapidRewardPatient" src="assets/service/${p.id}.webp" alt="${p.name}"><figcaption>${p.name}</figcaption></figure></div><div class="rapid-reward-glow" aria-hidden="true"></div><div class="rapid-reward-copy"><small>ORDER CLEAR · STREAK ×${state.streak}</small><strong>${p.name} 滿意了！</strong><span>${d.name} 完成這一單 · RAPID SCORE ${state.rapidScore}</span></div></div>`;
-    const b=button('rapidRewardContinueBtn','下一位病人 →','primary-action');b.addEventListener('click',continueRapidAfterReward);n.append(actionRow(b));return n;
+    const b=button('rapidRewardContinueBtn','請下一號看診 →','primary-action');b.addEventListener('click',nextPatient);n.append(actionRow(b));return n;
   }
   function renderArcade(){
-    const p=patient(),n=document.createElement('div');n.className='stage-shell rapid-shell';
-    n.innerHTML=`<div class="rapid-top"><div><small>RAPID ORDER ARCADE</small><strong>ORDERS ${state.ordersCompleted}/${state.rapidGoal}</strong></div><div class="rapid-streak">STREAK ×${state.streak}</div></div>`;
-    const crowd=document.createElement('div');crowd.className='rapid-crowd';
-    const prev=rules.patients[(state.patientIndex+rules.patients.length-1)%rules.patients.length],next=rules.patients[(state.patientIndex+1)%rules.patients.length];
-    crowd.innerHTML=`<div class="rapid-customer side"><img src="assets/service/${prev.id}.webp" alt=""><span>WAITING</span></div><div class="rapid-kitchen"><img class="rapid-doctor" src="${doctors[state.doctor].art}" alt="${doctors[state.doctor].name}"><img class="rapid-dish" src="assets/cooking/dish_plated.png" alt="麻婆豆腐"><div class="rapid-order-card"><small>NOW SERVING ${String(state.ticket).padStart(3,'0')}</small><strong>${p.name}</strong><span>${p.complaint}</span></div><em>${state.rapidFeedback||'點下面食材欄決定份量'}</em></div><div class="rapid-customer side"><img src="assets/service/${next.id}.webp" alt=""><span>NEXT</span></div>`;
-    n.append(crowd);
-    const meter=document.createElement('div');meter.className='rapid-meter';meter.innerHTML=`<strong>${decidedCount()}/7 食材</strong><span>${Math.round(state.irritation)}% 煩躁</span><i><b style="width:${decidedCount()/7*100}%"></b></i>`;n.append(meter);
-    const lanes=document.createElement('div');lanes.className='rapid-lanes';foodOrder.forEach(id=>lanes.append(rapidLane(id)));n.append(lanes);
-    const action=document.createElement('div');action.className='rapid-action';
-    if(!rapidDecided())action.innerHTML=`<button type="button" disabled>還有 ${7-decidedCount()} 項未判斷</button>`;
-    else if(state.rapidStirs<3){const b=button('rapidStirBtn',`翻炒！ ${state.rapidStirs}/3`,'rapid-main-btn');b.addEventListener('click',rapidStir);action.append(b);}
-    else{const b=button('rapidServeBtn','立即出餐！','rapid-main-btn is-ready');b.addEventListener('click',finishRapidOrder);action.append(b);}
-    n.append(action);return n;
+    const n=document.createElement('div');n.className='stage-shell rapid-shell portion-kitchen';
+    n.innerHTML=`<div class="kitchen-heading"><div><small>${String(state.ticket).padStart(3,'0')} 號餐單 · ${patient().name}</small>
+      <h1>${state.rapidCooking?'顛鍋快炒':'量取食材'}</h1></div><span>已出餐 ${state.ordersCompleted} / ${state.rapidGoal}</span></div>
+      <div class="rapid-order-card order-strip">${mealSummary()}</div>`;
+    if(state.rapidCooking){
+      const scene=document.createElement('div');scene.className='toss-counter';
+      scene.innerHTML='<img class="counter-stove" src="assets/workspace/stove.webp" alt=""><strong id="tossProgress" aria-live="polite">翻炒 '+state.rapidStirs+' / 3</strong>';
+      const pan=makePan(foodOrder,rapidStir);scene.append(pan);n.append(scene);
+      const hint=document.createElement('p');hint.className='cook-instruction';hint.textContent='按住鍋面往上滑，放手顛鍋。也可以用空白鍵或下方按鈕。';
+      const stir=button('rapidStirBtn','顛一下鍋','rapid-main-btn');
+      stir.addEventListener('click',()=>rapidStir());n.append(hint,actionRow(stir));
+      return n;
+    }
+    const rack=document.createElement('div');rack.className='measure-rack';
+    for(const id of foodOrder)rack.append(ingredientCard(id));
+    n.append(rack);
+    const pour=button('pourTrayBtn',prepButtonText(),'primary-action',!trayReady());
+    pour.addEventListener('click',()=>{
+      if(!trayReady()||state.rapidCooking)return;
+      state.rapidCooking=true;world.setMessage('食材已下鍋，向上滑動顛鍋');renderStage();
+      const pan=stagePanel.querySelector('.toss-surface');pan.classList.add('is-pouring');pan.focus();
+    });
+    n.append(actionRow(pour));return n;
   }
-
+  function prepButtonText(){
+    const remaining=foodOrder.length-decidedCount();
+    if(remaining)return '還有 '+remaining+' 樣要量取';
+    if(!trayReady())return '盤裡是空的，請先加一樣食材';
+    return state.mode==='rapid'?'整盤下鍋':'備料完成 → 端去炒鍋';
+  }
   function ingredientCard(id){
-    const m=food[id],score=symptomScore100(m.symptom),card=document.createElement('article');card.className='ingredient-card'+(state.activeFood===id?' is-active':'')+(state.touched[id]?' is-decided':'');card.dataset.food=id;
-    card.innerHTML=`<img src="${m.img}" alt="${m.name}"><div class="ingredient-copy"><small>${m.target}</small><strong>${m.name}</strong><span class="severity-score">症狀 ${score}分</span></div>`;
-    card.addEventListener('click',e=>{if(e.target.closest('button'))return;state.activeFood=id;renderStage();});
-    const row=document.createElement('div');row.className='portion-row';[0,.5,1].forEach(v=>{const b=button('',v===0?'0':v===.5?'半份':'1份','portion-btn');b.dataset.food=id;b.dataset.portion=String(v);b.setAttribute('aria-pressed',String(state.touched[id]&&state.portions[id]===v));b.addEventListener('click',e=>{e.stopPropagation();state.portions[id]=v;state.touched[id]=true;state.activeFood=id;renderStage();});row.append(b);});card.append(row);return card;
+    const m=food[id],rapid=state.mode==='rapid',card=document.createElement('article');
+    card.className='ingredient-card measure-card'+(rapid?' rapid-lane':'');
+    card.dataset.food=id;
+    card.innerHTML=`<div class="measure-caption"><strong class="rapid-food-name">${m.name}</strong>
+      <small class="rapid-symptom-line">${m.target} · ${symptomScore100(m.symptom)}分</small></div>
+      <div class="measure-dish" aria-hidden="true"><div class="measure-pile"></div></div>
+      <div class="portion-row" role="group" aria-label="${m.name}份量"></div>`;
+    const row=card.querySelector('.portion-row'),pile=card.querySelector('.measure-pile');
+    for(const [value,label] of [[0,'0份'],[.5,'半份'],[1,'一份']]){
+      const b=button('',label,'portion-btn');
+      b.disabled=state.traveling;
+      b.dataset.food=id;b.dataset.portion=value;
+      b.setAttribute('aria-pressed',String(state.touched[id]&&state.portions[id]===value));
+      b.addEventListener('click',()=>{
+        state.portions[id]=value;state.touched[id]=true;state.activeFood=id;
+        for(const opt of row.children)opt.setAttribute('aria-pressed',String(opt===b));
+        card.classList.add('is-decided','is-touched');updatePile(pile,id);
+        if(!rapid)updatePrepStation();
+        const next=$(rapid?'pourTrayBtn':'prepDoneBtn');
+        next.disabled=!trayReady();next.textContent=prepButtonText();
+      });
+      row.append(b);
+    }
+    if(state.touched[id])card.classList.add('is-decided','is-touched');
+    updatePile(pile,id);
+    if(!rapid)card.addEventListener('click',e=>{
+      if(!e.target.closest('button')){state.activeFood=id;updatePrepStation();}
+    });
+    return card;
   }
   function decidedCount(){return foodOrder.filter(id=>state.touched[id]).length;}
-  function renderTray(target){target.innerHTML='';foodOrder.forEach(id=>{if(!state.touched[id])return;const v=state.portions[id],chip=document.createElement('span');chip.className=v===0?'tray-chip is-zero':'tray-chip';chip.innerHTML=`<img src="${food[id].img}" alt="">${food[id].name} ${portionLabel(v)}`;target.append(chip);});if(!target.children.length)target.innerHTML='<em>尚未選擇任何食材</em>';}
+  function renderTray(target){
+    target.replaceChildren();
+    for(const id of foodOrder.filter(id=>state.touched[id])){
+      const chip=document.createElement('span');chip.className='tray-chip';chip.textContent=food[id].name+' '+portionLabel(state.portions[id]);target.append(chip);
+    }
+    if(!target.childElementCount)target.textContent='尚未選擇任何食材';
+  }
+  function updatePrepStation(root=stagePanel){
+    const id=state.activeFood,pile=root.querySelector('.board-pile');
+    if(pile.dataset.food!==id){pile.replaceChildren();pile.dataset.food=id;}
+    updatePile(pile,id);
+    root.querySelector('.prep-station-copy strong').textContent=food[id].name;
+    root.querySelector('.prep-station-copy > span').textContent=state.touched[id]?'已量取 '+portionLabel(state.portions[id]):'尚未量取';
+    root.querySelector('.prep-banner span').textContent='已量取 '+decidedCount()+'/7 種食材';
+    renderTray(root.querySelector('#prepTray'));
+  }
   function renderPrep(){
-    const n=shell('02 PREP · 備料','看分數，下份量','每張卡只給你一個症狀分數；份量自己判斷。病人正在旁邊等你。');
+    const n=shell('02 PREP · 備料','準備麻婆豆腐',patient().name+'的餐單：'+mealSummary());
     const pressure=document.createElement('div');pressure.className='prep-banner';pressure.innerHTML=`<strong>病人在等餐 · ${Math.round(state.irritation)}%</strong><span>已決定 ${decidedCount()}/7 種食材</span>`;n.append(pressure);
     const layout=document.createElement('div');layout.className='prep-layout';const pantry=document.createElement('div');pantry.className='pantry';foodOrder.forEach(id=>pantry.append(ingredientCard(id)));
-    const station=document.createElement('aside');station.className='prep-station';const active=food[state.activeFood];station.innerHTML=`<div class="prep-visual"><img class="board-img" src="assets/cooking/board_empty.png" alt="砧板"><img class="board-food-preview" src="${active.img}" alt="${active.name}"><img class="knife-img" src="assets/cooking/chef_knife.png" alt="菜刀"></div><div class="prep-station-copy"><small>NOW PREPPING</small><strong>${active.name}</strong><span>${state.touched[state.activeFood]?'你選了 '+portionLabel(state.portions[state.activeFood]):'尚未決定份量'}</span><div id="prepTray" class="prep-tray"></div></div>`;renderTray(station.querySelector('#prepTray'));layout.append(pantry,station);n.append(layout);
-    const b=button('prepDoneBtn',decidedCount()<7?`還有 ${7-decidedCount()} 樣未決定`:'備料完成 → 端去炒鍋','primary-action',decidedCount()<7||state.traveling);b.addEventListener('click',finishPrepAndMove);n.append(actionRow(b));return n;
+    const station=document.createElement('aside');station.className='prep-station';
+    station.innerHTML='<div class="prep-visual"><img class="board-img" src="assets/cooking/board_empty.png" alt="砧板"><div class="measure-pile board-pile"></div></div><div class="prep-station-copy"><small>砧板</small><strong></strong><span></span><div id="prepTray" class="prep-tray"></div></div>';
+    layout.append(pantry,station);n.append(layout);updatePrepStation(n);
+    const b=button('prepDoneBtn',prepButtonText(),'primary-action',!trayReady()||state.traveling);b.addEventListener('click',finishPrepAndMove);n.append(actionRow(b));return n;
   }
   function scorePrep(){return rules.evaluateR11Portions(state.portions,patient(),{doctor:state.doctor});}
   async function finishPrepAndMove(){
-    if(decidedCount()<7||state.traveling)return;state.prepResult=scorePrep();state.traveling=true;renderStage();world.setCarry(true);await world.goTo('wok',{carry:true,messageText:'端著備料跑向炒鍋'});world.setCarry(false);state.traveling=false;state.stage='wok';state.heatLevel='off';state.wokPhase='heat';state.stirCount=0;state.stirPulse=false;state.dropPulse=false;state.lastStirAt=0;state.lastDropAt=0;state.heatSamples=[];state.dropIndex=0;state.dropScores=[];state.combo=0;state.maxCombo=0;state.lastStirTiming='';state.microEvent=null;state.eventSchedule=buildEventSchedule();state.rescuedEvents=0;state.eventMisses=0;state.actionFeedback='';state.simmerSeconds=0;state.simmerQuality=null;state.cookingResult=null;renderStage();
+    if(!trayReady()||state.traveling)return;state.prepResult=scorePrep();state.traveling=true;renderStage();world.setCarry(true);await world.goTo('wok',{carry:true,messageText:'端著備料跑向炒鍋'});world.setCarry(false);state.traveling=false;state.stage='wok';state.heatLevel='off';state.wokPhase='heat';state.stirCount=0;state.stirPulse=false;state.dropPulse=false;state.lastStirAt=0;state.lastDropAt=0;state.heatSamples=[];state.dropIndex=0;state.dropScores=[];state.combo=0;state.maxCombo=0;state.lastStirTiming='';state.microEvent=null;state.eventSchedule=buildEventSchedule();state.rescuedEvents=0;state.eventMisses=0;state.actionFeedback='';state.simmerSeconds=0;state.simmerQuality=null;state.cookingResult=null;renderStage();
   }
 
   const wokBatchTemplate=[
@@ -452,10 +684,6 @@
     const batches=activeWokBatches(),done=batches.slice(0,state.dropIndex);
     return new Set(done.flatMap(x=>x.foods));
   }
-  function wokFoodLayer(){
-    const dropped=droppedFoods();
-    return foodOrder.filter(id=>dropped.has(id)).map((id,i)=>`<img class="wok-food wok-food-${i%4}" data-food="${id}" src="${food[id].wok}" alt="${food[id].name}">`).join('');
-  }
   function dropNextBatch(){
     if(state.stage!=='wok'||state.wokPhase!=='drop'||state.heatLevel==='off'||state.dropPulse)return;
     const batches=activeWokBatches();if(state.dropIndex>=batches.length)return;
@@ -465,7 +693,7 @@
     state.actionFeedback=score===100?'PERFECT DROP! ✦':'GOOD DROP';
     if(state.dropIndex>=batches.length)state.wokPhase='stir';
     renderStage();
-    setTimeout(()=>{state.dropPulse=false;if(state.stage==='wok')renderStage();},180);
+    setTimeout(()=>{state.dropPulse=false;if(state.stage==='wok'&&state.wokPhase==='drop')renderStage();},180);
   }
   const earlyEventPool=[
     {id:'stick',title:'鍋底快黏了！',action:'快速推炒救鍋'},
@@ -503,8 +731,8 @@
     if(id==='flare')state.heatLevel='medium';
     renderStage();
   }
-  function doStir(){
-    if(!canStir())return;
+  function doStir(height=70){
+    if(!canStir()||state.stage!=='wok'||state.cutInActive||state.paused||state.gameOver||!state.introFinished)return;
     let missedEvent=false;
     if(state.microEvent){state.eventMisses+=1;state.microEvent=null;state.combo=0;missedEvent=true;}
     const now=performance.now(),delta=state.lastStirAt?now-state.lastStirAt:520;
@@ -516,7 +744,11 @@
     else{state.combo+=1;state.maxCombo=Math.max(state.maxCombo,state.combo);state.actionFeedback=state.combo>=3?`PERFECT! COMBO ×${state.combo}`:'GREAT!';}
     state.stirCount+=1;state.stirPulse=true;state.lastStirAt=now;state.heatSamples.push(state.heatLevel);
     triggerMicroEvent();renderStage();
-    setTimeout(()=>{state.stirPulse=false;if(state.stage==='wok')renderStage();},220);
+    const surface=stagePanel.querySelector('.toss-surface');
+    animateToss(surface,height);
+    state.stirPulse=false;
+    const next=stagePanel.querySelector('#rescueBtn, #startSimmerBtn, button.toss-surface');
+    next?.focus({preventScroll:true});
   }
   function startSimmer(){if(state.stage!=='wok'||state.stirCount<6||state.heatLevel==='off'||state.microEvent)return;state.wokPhase='simmer';state.simmerSeconds=0;state.lastTick=performance.now();state.actionFeedback='收汁開始！盯緊 PERFECT 區';renderStage();}
   function simmerBand(seconds){
@@ -562,14 +794,14 @@
       <img class="wok-stove" src="assets/chibi/stove.webp" alt="爐台">
       <div class="flame-r11"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="heat-haze"></div>
-      <img class="wok-pan" src="assets/cooking/wok_empty.png" alt="炒鍋">
-      <div class="wok-food-layer">${wokFoodLayer()}</div>
       <div class="sizzle-particles">${'<b></b>'.repeat(12)}</div>
       <span class="steam"></span><span class="steam s2"></span><span class="steam s3"></span>
       <img class="spatula-img" src="assets/cooking/metal_spatula.png" alt="鍋鏟">
       ${state.combo>1?`<div class="combo-badge">COMBO ×${state.combo}</div>`:''}
       ${state.actionFeedback?`<div class="wok-feedback-pop">${state.actionFeedback}</div>`:''}
       ${state.microEvent?`<div class="micro-event-overlay"><small>⚠ QUICK EVENT</small><strong>${state.microEvent.title}</strong></div>`:''}`;
+    const addedFoods=state.dropPulse?batches[state.dropIndex-1]?.foods:[];
+    visual.append(makePan(droppedFoods(),canStir()&&!state.microEvent?doStir:null,addedFoods));
     const controls=document.createElement('div');controls.className='wok-controls-r11';
     controls.innerHTML=`
       <div class="wok-phase-strip"><span class="${state.wokPhase==='heat'?'is-current':''}">熱鍋</span><span class="${state.wokPhase==='drop'?'is-current':''}">下料</span><span class="${state.wokPhase==='stir'?'is-current':''}">翻炒</span><span class="${state.wokPhase==='simmer'?'is-current':''}">收汁</span></div>
@@ -590,7 +822,7 @@
       }else if(state.stirCount>=6){
         const simmer=button('startSimmerBtn','🔥 進入收汁階段','wok-action');simmer.addEventListener('click',startSimmer);actionSlot.append(simmer);
       }else{
-        const stir=button('stirBtn',`翻炒！ ${state.stirCount}/6`,'wok-action stir-action',!canStir());stir.addEventListener('click',doStir);actionSlot.append(stir);
+        const stir=button('stirBtn',`顛鍋 ${state.stirCount}/6 · 上滑或按空白鍵`,'wok-action stir-action',!canStir());stir.addEventListener('click',()=>doStir());actionSlot.append(stir);
       }
     }else if(state.wokPhase==='simmer'){
       const plate=button('finishSimmerBtn','起鍋！','wok-action danger-action');plate.addEventListener('click',finishSimmer);actionSlot.append(plate);
@@ -659,7 +891,7 @@
   }
   function renderVictory(){
     const p=patient(),d=doctors[state.doctor],n=document.createElement('div');n.className='stage-shell victory-shell cg-victory-shell';
-    const victorySrc=cgAssets.clear||'assets/r11/events/victory.webp';
+    const victorySrc=cgAssets.clear||cookingScene;
     n.innerHTML=`<div class="victory-art-wrap character-clear"><img id="victoryArt" class="victory-art" src="${victorySrc}" alt="STAGE CLEAR 麻婆豆腐救援成功"><div class="reward-cast" aria-label="通關角色"><figure class="reward-cast-card is-doctor"><img id="victoryDoctor" src="${d.art}" alt="${d.name}"><figcaption>${d.name}</figcaption></figure><figure class="reward-cast-card is-patient"><img id="victoryPatient" src="assets/service/${p.id}.webp" alt="${p.name}"><figcaption>${p.name}</figcaption></figure></div><div class="victory-cg-glow" aria-hidden="true"></div><div class="victory-native-copy"><small>STAGE CLEAR · MAPO TOFU RESCUE SUCCESS</small><strong>成功過關！</strong><span>${d.name} 與 ${p.name} 完成本單 · ${state.finalResult.total} 分 · RANK ${state.finalResult.rank}</span></div></div>`;
     const b=button('victoryContinueBtn','查看完整成績 →','primary-action');b.addEventListener('click',()=>{state.stage='result';renderStage();statusBar.textContent='R11 M7 · RESULT';});
     n.append(actionRow(b));return n;
@@ -669,12 +901,19 @@
     n.classList.add('rejected-shell');
     const scene=document.createElement('div');scene.className='rejected-scene';
     const reason=(r.problems&&r.problems.length?r.problems:['餐點規格不符']).map(x=>'• '+x).join('<br>');
-    scene.innerHTML=`<img class="rejected-bg" src="assets/r11/events/complaint_90.webp" alt="病人暴怒"><img class="rejected-doctor" src="${doctors[state.doctor].bump}" alt="${doctors[state.doctor].name} 頭上腫包"><div class="rejected-impact">砰！</div><div class="rejected-copy"><small>ORDER REJECTED</small><strong>${doctors[state.doctor].name} 被揍得頭上腫一包！</strong><span>${reason}</span></div>`;
+    scene.innerHTML=`<img class="rejected-bg" src="${clinicScene}" alt="診間"><img class="rejected-doctor" src="${doctors[state.doctor].bump}" alt="${doctors[state.doctor].name} 頭上腫包"><div class="rejected-impact">砰！</div><div class="rejected-copy"><small>ORDER REJECTED</small><strong>${doctors[state.doctor].name} 被揍得頭上腫一包！</strong><span>${reason}</span></div>`;
     n.append(scene);
     const b=button('rejectedContinueBtn','查看退回原因 →','primary-action');b.addEventListener('click',()=>{state.stage='result';renderStage();statusBar.textContent='R11 M7 · RESULT';});n.append(actionRow(b));return n;
   }
   function renderResult(){
     const r=state.finalResult;
+    if(state.mode==='rapid'){
+      const n=shell('快炒結算',state.won?`本班完成 ${state.ordersCompleted} 單`:'這張餐單被退回了',
+        state.won?`總分 ${state.rapidScore} · 評級 ${r.rank}`:r.problems.join('。'));
+      const b=state.won?button('newShiftBtn','開始新班次'):button('retryPatientBtn','回診間，重新核對這張餐單');
+      b.addEventListener('click',state.won?()=>location.reload():resetCurrentPatient);
+      n.append(actionRow(b));return n;
+    }
     const reason=r.won?(r.rank==='S'?'完美出餐！':'送餐成功！'):(r.problems[0]||'差一點！再試一次');
     const n=shell(r.won?'ORDER COMPLETE · SUCCESS':'ORDER REJECTED · INVALID',reason,r.won?`總分 ${r.total} · RANK ${r.rank} · ${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}`:`RAW PERFORMANCE ${r.total} · FINAL RESULT INVALID · 先修復關鍵規格錯誤`);
     n.classList.add('result-shell');
@@ -710,14 +949,16 @@
     const retry=button('retryPatientBtn','重試這位病人','primary-action');retry.addEventListener('click',resetCurrentPatient);n.append(actionRow(retry));return n;
   }
   function resetCurrentPatient(){
+    state.orderSent=false;state.rapidStirs=0;state.rapidCooking=false;
     state.stage='consult';state.traveling=false;state.portions=blankPortions();state.touched=blankTouched();state.activeFood='tofu';state.prepResult=null;state.irritation=0;state.gameOver=false;
     state.heatLevel='off';state.wokPhase='heat';state.stirCount=0;state.stirPulse=false;state.dropPulse=false;state.lastStirAt=0;state.lastDropAt=0;state.heatSamples=[];state.dropIndex=0;state.dropScores=[];state.combo=0;state.maxCombo=0;state.lastStirTiming='';state.microEvent=null;state.eventSchedule=buildEventSchedule();state.rescuedEvents=0;state.eventMisses=0;state.actionFeedback='';state.simmerSeconds=0;state.simmerQuality=null;state.cookingResult=null;
     state.rice=null;state.miso=null;state.serviceResult=null;state.finalResult=null;state.won=null;state.cutInActive=false;state.complaintShown={55:false,75:false,90:false};state.interferenceText='';patientInterference.hidden=true;eventOverlay.hidden=true;state.lastTick=performance.now();
-    scheduleInterference();startMusic();world.reset();world.setDoctor(state.doctor);renderStage();statusBar.textContent='R11 M7 · 病人等候計時中';
+    startMusic();world.reset();world.setDoctor(state.doctor);enterConsult();
   }
 
   function renderStage(){
     renderPatient();updateDoctorHud();
+    gameMain.classList.toggle('is-consulting',state.stage==='consult');
     gameMain.classList.toggle('is-result-mode',state.stage==='result');
     gameMain.classList.toggle('is-victory-mode',state.stage==='victory'||state.stage==='rapid-reward');
     gameMain.classList.toggle('is-rapid-mode',state.stage==='arcade');

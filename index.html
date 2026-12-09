@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123f5a">
 <title>Clinic Kitchen R11 M7 · Interactive Kitchen</title>
-<link rel="stylesheet" href="r11.css?v=r11-m7-cg-3">
+<link rel="stylesheet" href="r11.css?v=portion-wok-1">
 </head>
 <body>
 <div id="app">
@@ -39,7 +39,7 @@
     </section>
 
     <section class="complaint-card rail-detail">
-      <small>PATIENT SAYS</small>
+      <small id="patientNoteTitle">病歷摘要</small>
       <p id="patientComplaint"></p>
     </section>
 
@@ -49,13 +49,13 @@
       <small>戒菸基線資料</small>
     </details>
 
-    <section class="symptom-card rail-detail">
-      <div class="rail-head"><strong>WITHDRAWAL PROFILE</strong><small>0–4</small></div>
+    <details class="symptom-card rail-detail">
+      <summary class="rail-head"><strong>戒斷症狀紀錄</strong><small>0–4 分 ▾</small></summary>
       <div id="symptomList" class="symptom-list"></div>
-    </section>
+    </details>
 
-    <details class="rx-card-panel rail-detail" open>
-      <summary class="rail-head"><strong>INGREDIENT CLUES</strong><small>症狀分數</small></summary>
+    <details class="rx-card-panel rail-detail">
+      <summary class="rail-head"><strong>食材線索</strong><small>查看分數 ▾</small></summary>
       <div id="prescriptionGrid" class="prescription-grid"></div>
     </details>
   </aside>
@@ -85,18 +85,27 @@
 
 <div id="introOverlay" class="intro-overlay" aria-live="polite">
   <div class="intro-stage" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <img id="introArt" class="intro-art" src="assets/r11/intro/title.webp" alt="Clinic Kitchen 遊戲封面">
+    <img id="introArt" class="intro-art" src="assets/candidates/environments/cooking_scene.webp" alt="Clinic Kitchen 遊戲封面">
     <div class="intro-vignette" aria-hidden="true"></div>
+    <div id="introSceneProp" class="intro-scene-prop" aria-hidden="true"></div>
     <div class="intro-copy">
       <small id="introKicker">CLINIC KITCHEN</small>
       <h1 id="introTitle">MAPO RESCUE SHIFT</h1>
       <p id="introBody">夜班開始前，準備接手今天最混亂的一班。</p>
     </div>
-    <div id="introProgress" class="intro-progress" aria-label="開場進度"><i></i><i></i><i></i><i></i></div>
+    <div id="introProgress" class="intro-progress" aria-label="開場進度"></div>
     <button id="introNextBtn" class="intro-next" type="button">PRESS START ▶</button>
     <button id="introSkipBtn" class="intro-skip" type="button">略過開場</button>
   </div>
 </div>
+
+<dialog id="visitCut" aria-labelledby="cutTitle">
+  <div class="cut-scene">
+    <img id="cutActor" class="cut-actor" alt="">
+    <div class="cut-paper"><small id="cutNumber"></small><strong id="cutTitle"></strong><p id="cutLine"></p></div>
+    <form method="dialog"><button type="submit" autofocus>略過過場 →</button></form>
+  </div>
+</dialog>
 
 <div id="eventOverlay" class="event-overlay" hidden aria-live="assertive">
   <div class="event-card" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
@@ -110,8 +119,8 @@
   </div>
 </div>
 
-<script src="src/clinic-rules.js?v=r11-m7-cg-3"></script>
+<script src="src/clinic-rules.js?v=visit-story-2"></script>
 <script src="src/r11-world.js?v=r11-m7-cg-3"></script>
-<script src="src/r11-game.js?v=r11-m7-cg-3"></script>
+<script src="src/r11-game.js?v=portion-wok-1"></script>
 </body>
 </html>
