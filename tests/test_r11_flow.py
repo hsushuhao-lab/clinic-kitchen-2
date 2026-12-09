@@ -80,6 +80,7 @@ try:
     assert page.locator('#introProgress i').count()==len(intro_paths)
     for step,path in enumerate(intro_paths):
         assert snap(page)['introStep']==step
+        page.wait_for_function("()=>introArt.complete&&introArt.naturalWidth>0&&introArt.currentSrc===introArt.src")
         src=page.locator('#introArt').get_attribute('src')
         if step==0: assert src.startswith('data:image/webp;base64,')
         else:
@@ -88,7 +89,6 @@ try:
             with Image.open(BytesIO(response.body())) as shot:shot.load()
         if step==2:expect(page.locator('#introSceneProp')).to_contain_text('001')
         if step==4:expect(page.locator('.walking-doctor')).to_be_visible()
-        page.wait_for_function("()=>introArt.complete&&introArt.naturalWidth>0")
         assert page.locator('#introTitle').evaluate("el=>parseFloat(getComputedStyle(el).fontSize)")>=38
         if step in (1,2,3,4):page.wait_for_timeout(1350)
         page.screenshot(path=str(out/f'desktop-intro-{step}.png'))
